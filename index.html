@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LHANZ SOFTWARE SHOP – Home</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="container">
+        <div class="navbar-brand">
+            <img src="software.png" alt="Software" class="navbar-logo">
+            <h1>WELCOME TO LHANZ_SOFTWARE SHOP</h1>
+        </div>
+        <div class="navbar-menu">
+            <a href="index.html" class="nav-link active">Home</a>
+            <a href="#products" class="nav-link">Products</a>
+            <div class="auth-buttons" data-hide-auth>
+                <a href="login.html" class="btn-login">Login</a>
+                <a href="register.html" class="btn-signup">Register</a>
+            </div>
+            <div data-show-auth style="display:none;align-items:center;gap:0.75rem">
+                <a href="dashboard.html" class="nav-link">Dashboard</a>
+                <span style="color:white;font-weight:600">Hi, <span id="nav-user-name"></span></span>
+                <img id="nav-avatar" src="" class="user-avatar" onclick="window.location.href='profile.html'" title="My Profile">
+                <a href="#" id="logout-btn" class="btn-login">Logout</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h2>Smart Software, Simple Solutions.</h2>
+        <p>Quality Software at Your Fingertips</p>
+        <a href="#products" class="btn-primary">Shop Now</a>
+    </div>
+    <div class="hero-image">
+        <img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=400&h=300&fit=crop" alt="Software Development">
+    </div>
+</section>
+
+<!-- Products Section -->
+<section id="products" class="products">
+    <div class="container">
+        <h2>PRODUCTS AVAILABLE</h2>
+
+        <!-- Search / Filter -->
+        <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Search software by name or category…">
+            <select id="category-filter">
+                <option value="">All Categories</option>
+                <option value="Development">Development</option>
+                <option value="Design">Design</option>
+                <option value="Analytics">Analytics</option>
+                <option value="Security">Security</option>
+                <option value="Multimedia">Multimedia</option>
+                <option value="Cloud">Cloud</option>
+                <option value="Other">Other</option>
+            </select>
+            <button class="btn-primary" onclick="loadProducts()">Search</button>
+        </div>
+
+        <div class="products-grid" id="products-grid">
+            <p class="no-data">Loading products…</p>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features">
+    <div class="container">
+        <h2>Why Choose LHANZ_SOFTWARE SHOP?</h2>
+        <div class="features-grid">
+            <div class="feature-item">
+                <span class="feature-icon">✅</span>
+                <h3>Verified Software</h3>
+                <p>All software is authentic and virus-free</p>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">🔒</span>
+                <h3>Secure Payment</h3>
+                <p>Industry-standard encryption and security</p>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">⚡</span>
+                <h3>Instant Download</h3>
+                <p>Get licenses immediately after purchase</p>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">🔧</span>
+                <h3>24/7 Support</h3>
+                <p>Expert customer support when you need it</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2026 LHANZ_SOFTWARE SHOP. All rights reserved. | <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+    </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+let currentPage = 1;
+
+// Navbar state
+document.addEventListener('DOMContentLoaded', () => {
+    updateNavbar();
+    const btn = document.getElementById('logout-btn');
+    if (btn) btn.addEventListener('click', e => { e.preventDefault(); logout(); });
+    loadProducts();
+});
+
+async function loadProducts(page = 1) {
+    currentPage = page;
+    const search   = document.getElementById('search-input').value.trim();
+    const category = document.getElementById('category-filter').value;
+
+    let url = `/ACTIVITY23/public/api/software?page=${page}`;
+    if (search)   url += `&search=${encodeURIComponent(search)}`;
+    if (category) url += `&category=${encodeURIComponent(category)}`;
+
+    document.getElementById('products-grid').innerHTML = '<p class="no-data">Loading…</p>';
+
+    const resp = await fetch(url);
+    const result = await resp.json();
+
+    renderProducts(result.data || []);
+    renderPagination(result);
+}
+
+function renderProducts(items) {
+    const grid = document.getElementById('products-grid');
+    if (!items.length) {
+        grid.innerHTML = '<p class="no-data" style="grid-column:1/-1">No software found.</p>';
+        return;
+    }
+    grid.innerHTML = items.map(sw => `
+        <div class="product-card">
+            <img src="${sw.image_url || 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=300&h=200&fit=crop'}"
+                 alt="${escHtml(sw.name)}" class="product-image-img"
+                 onerror="this.src='https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=300&h=200&fit=crop'">
+            <h3>${escHtml(sw.name)}</h3>
+            <p class="product-desc">${escHtml(sw.description || 'No description.')}</p>
+            <div class="product-meta">
+                <span class="badge badge-cat">${escHtml(sw.category)}</span>
+                ${sw.version ? `<span class="badge badge-ver">v${escHtml(sw.version)}</span>` : ''}
+            </div>
+            <p class="product-price">${formatPrice(sw.price)}</p>
+            <div class="product-footer">
+                <button class="btn-add-cart" onclick="showToast('Added to cart! (demo)', 'success')">Add to Cart</button>
+                <button class="btn-detail" onclick="viewDetail(${sw.id})">Details</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderPagination(result) {
+    const pg = document.getElementById('pagination');
+    if (!result.last_page || result.last_page <= 1) { pg.innerHTML = ''; return; }
+    let html = `<button class="page-btn" onclick="loadProducts(${Math.max(1,currentPage-1)})" ${currentPage===1?'disabled':''}>&#x2190;</button>`;
+    for (let i = 1; i <= result.last_page; i++) {
+        html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="loadProducts(${i})">${i}</button>`;
+    }
+    html += `<button class="page-btn" onclick="loadProducts(${Math.min(result.last_page,currentPage+1)})" ${currentPage===result.last_page?'disabled':''}>&#x2192;</button>`;
+    pg.innerHTML = html;
+}
+
+async function viewDetail(id) {
+    const resp = await fetch(`/ACTIVITY23/public/api/software/${id}`);
+    const { software: sw } = await resp.json();
+    if (!sw) return;
+    alert(`${sw.name}\n\nCategory: ${sw.category}\nVersion: ${sw.version||'N/A'}\nPrice: ${formatPrice(sw.price)}\n\n${sw.description||''}`);
+}
+
+function escHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadProducts();
+});
+</script>
+</body>
+</html>

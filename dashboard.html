@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard – Software Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-page">
+
+<!-- Navigation Bar -->
+<nav class="navbar">
+    <div class="container">
+        <div class="navbar-brand">
+            <img src="software.png" alt="Software" class="navbar-logo">
+            <h1>WELCOME TO LHANZ_SOFTWARE SHOP</h1>
+        </div>
+        <div class="navbar-menu">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="index.html#products" class="nav-link">Products</a>
+            <a href="dashboard.html" class="nav-link active">Dashboard</a>
+            <a href="profile.html" class="nav-link">Profile</a>
+            <span style="color:white;font-weight:600">Hi, <span id="nav-user-name"></span></span>
+            <img id="nav-avatar" src="" class="user-avatar" onclick="window.location.href='profile.html'" title="My Profile">
+            <button onclick="logout()" class="btn-logout">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="dashboard">
+  <div class="container">
+
+    <!-- Header -->
+    <div class="dashboard-header">
+      <div class="welcome-text">
+        <h2>Dashboard</h2>
+        <p>Manage your software listings</p>
+      </div>
+      <button class="btn-primary" onclick="openModal('add')">+ Add Software</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="dashboard-stats" id="stats-row">
+      <div class="stat-card"><h3 id="stat-total">0</h3><p>My Listings</p></div>
+      <div class="stat-card"><h3 id="stat-value">₱0</h3><p>Total Value</p></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="dashboard-tabs">
+      <button class="tab-btn active" onclick="switchTab('my-software', this)">My Software</button>
+      <button class="tab-btn" onclick="switchTab('all-software', this)">Browse All</button>
+    </div>
+
+    <!-- My Software Tab -->
+    <div class="tab-content active" id="tab-my-software">
+      <div class="table-card">
+        <div class="table-card-header">
+          <h3>My Software Listings</h3>
+          <button class="btn-primary btn-sm" onclick="loadMySoftware()">↻ Refresh</button>
+        </div>
+        <div id="my-software-container">
+          <p class="no-data">Loading…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Software Tab -->
+    <div class="tab-content" id="tab-all-software">
+      <div class="table-card">
+        <div class="table-card-header">
+          <h3>All Available Software</h3>
+          <input type="text" id="browse-search" placeholder="Search…" style="padding:0.5rem 0.9rem;border:1px solid #ddd;border-radius:6px">
+        </div>
+        <div id="all-software-container">
+          <p class="no-data">Loading…</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ Add / Edit Modal ═══ -->
+<div id="software-modal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <div class="modal-inner-header">
+      <h3 id="modal-title">Add Software</h3>
+    </div>
+      <div class="alert alert-error"   id="modal-error"></div>
+      <div class="alert alert-success" id="modal-success"></div>
+
+      <form id="software-form" enctype="multipart/form-data">
+        <input type="hidden" id="edit-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Name <span style="color:red">*</span></label>
+            <input type="text" id="sw-name" placeholder="Software name" required>
+          </div>
+          <div class="form-group">
+            <label>Category <span style="color:red">*</span></label>
+            <select id="sw-category" required>
+              <option value="">Select…</option>
+              <option>Development</option>
+              <option>Design</option>
+              <option>Analytics</option>
+              <option>Security</option>
+              <option>Multimedia</option>
+              <option>Cloud</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Version</label>
+            <input type="text" id="sw-version" placeholder="e.g. 2.1.0">
+          </div>
+          <div class="form-group">
+            <label>Price (₱)</label>
+            <input type="number" id="sw-price" placeholder="0.00" min="0" step="0.01">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="sw-description" rows="3" placeholder="Describe the software…" style="resize:vertical"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Image</label>
+          <div class="image-upload-area" id="image-drop-area">
+            <input type="file" id="sw-image" accept="image/*" onchange="previewImage(this)">
+            <p>📷 Click or drag to upload an image</p>
+            <small style="color:#999">JPEG, PNG, WebP – max 5 MB</small>
+            <img id="image-preview" class="image-preview" alt="Preview">
+          </div>
+          <div id="current-image-wrapper" style="display:none;margin-top:0.75rem">
+            <small>Current:</small><br>
+            <img id="current-image" src="" style="max-height:80px;border-radius:4px;margin-top:4px">
+          </div>
+        </div>
+      </form>
+    <div class="modal-inner-footer">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" id="save-btn" onclick="saveSoftware()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation -->
+<div id="delete-modal" class="modal">
+  <div class="modal-content small">
+    <span class="close" onclick="closeDeleteModal()">&times;</span>
+    <h2>Confirm Delete</h2>
+    <p>Are you sure you want to delete <strong id="delete-name"></strong>? This cannot be undone.</p>
+    <div class="modal-inner-footer">
+      <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2026 LHANZ_SOFTWARE SHOP. All rights reserved. | <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+    </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+requireAuth();
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const sm = document.getElementById('software-modal');
+    const dm = document.getElementById('delete-modal');
+    if (event.target === sm) sm.style.display = 'none';
+    if (event.target === dm) dm.style.display = 'none';
+};
+
+let editingId   = null;
+let deletingId  = null;
+let allSoftware = [];
+
+/* ── Tab switching ──────────────────────────────────────── */
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'all-software') loadAllSoftware();
+}
+
+/* ── Load my software ───────────────────────────────────── */
+async function loadMySoftware() {
+    const container = document.getElementById('my-software-container');
+    container.innerHTML = '<p class="no-data">Loading…</p>';
+
+    const res = await api('/my-software');
+    if (!res || !res.ok) { container.innerHTML = '<p class="no-data">Failed to load.</p>'; return; }
+
+    const list = res.data.software || [];
+    updateStats(list);
+
+    if (!list.length) {
+        container.innerHTML = '<p class="no-data">No software yet. Click <strong>Add Software</strong> to get started.</p>';
+        return;
+    }
+
+    container.innerHTML = `
+        <table>
+            <thead><tr>
+                <th>Image</th><th>Name</th><th>Category</th><th>Version</th><th>Price</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+                ${list.map(sw => `
+                <tr>
+                    <td><img src="${sw.image_url || 'https://placehold.co/50x40/8B0000/fff?text=SW'}"
+                        class="software-thumb" alt="" onerror="this.src='https://placehold.co/50x40/8B0000/fff?text=SW'"></td>
+                    <td><strong>${escHtml(sw.name)}</strong></td>
+                    <td><span class="badge badge-cat">${escHtml(sw.category)}</span></td>
+                    <td>${sw.version ? `v${escHtml(sw.version)}` : '—'}</td>
+                    <td>${formatPrice(sw.price)}</td>
+                    <td>
+                        <button class="btn-primary btn-sm" onclick="openModal('edit', ${JSON.stringify(sw).replace(/"/g,'&quot;')})">Edit</button>
+                        &nbsp;
+                        <button class="btn-danger btn-sm" onclick="openDeleteModal(${sw.id}, '${escHtml(sw.name)}')">Delete</button>
+                    </td>
+                </tr>`).join('')}
+            </tbody>
+        </table>`;
+}
+
+/* ── Load all software ──────────────────────────────────── */
+async function loadAllSoftware(search = '') {
+    const container = document.getElementById('all-software-container');
+    container.innerHTML = '<p class="no-data">Loading…</p>';
+    let url = '/ACTIVITY23/public/api/software?per_page=50';
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    const resp = await fetch(url);
+    const result = await resp.json();
+    allSoftware = result.data || [];
+
+    if (!allSoftware.length) {
+        container.innerHTML = '<p class="no-data">No software found.</p>';
+        return;
+    }
+
+    container.innerHTML = `
+        <table>
+            <thead><tr>
+                <th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Seller</th><th>Added</th>
+            </tr></thead>
+            <tbody>
+                ${allSoftware.map(sw => `
+                <tr>
+                    <td><img src="${sw.image_url || 'https://placehold.co/50x40/8B0000/fff?text=SW'}"
+                        class="software-thumb" alt="" onerror="this.src='https://placehold.co/50x40/8B0000/fff?text=SW'"></td>
+                    <td><strong>${escHtml(sw.name)}</strong><br><small style="color:#999">${escHtml(sw.description||'').slice(0,60)}</small></td>
+                    <td><span class="badge badge-cat">${escHtml(sw.category)}</span></td>
+                    <td>${formatPrice(sw.price)}</td>
+                    <td>${sw.user ? escHtml(sw.user.first_name + ' ' + sw.user.last_name) : '—'}</td>
+                    <td>${new Date(sw.created_at).toLocaleDateString()}</td>
+                </tr>`).join('')}
+            </tbody>
+        </table>`;
+}
+
+/* ── Stats ──────────────────────────────────────────────── */
+function updateStats(list) {
+    document.getElementById('stat-total').textContent = list.length;
+    const total = list.reduce((s, sw) => s + parseFloat(sw.price || 0), 0);
+    document.getElementById('stat-value').textContent = formatPrice(total);
+}
+
+/* ── Modal helpers ──────────────────────────────────────── */
+function openModal(mode, sw = null) {
+    editingId = null;
+    document.getElementById('modal-error').style.display   = 'none';
+    document.getElementById('modal-success').style.display = 'none';
+    document.getElementById('software-form').reset();
+    document.getElementById('image-preview').style.display = 'none';
+    document.getElementById('current-image-wrapper').style.display = 'none';
+
+    if (mode === 'edit' && sw) {
+        editingId = sw.id;
+        document.getElementById('modal-title').textContent  = 'Edit Software';
+        document.getElementById('sw-name').value            = sw.name || '';
+        document.getElementById('sw-category').value        = sw.category || '';
+        document.getElementById('sw-version').value         = sw.version || '';
+        document.getElementById('sw-price').value           = sw.price || '';
+        document.getElementById('sw-description').value     = sw.description || '';
+
+        if (sw.image_url) {
+            document.getElementById('current-image').src              = sw.image_url;
+            document.getElementById('current-image-wrapper').style.display = 'block';
+        }
+    } else {
+        document.getElementById('modal-title').textContent = 'Add Software';
+    }
+
+    document.getElementById('software-modal').style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('software-modal').style.display = 'none';
+}
+
+function openDeleteModal(id, name) {
+    deletingId = id;
+    document.getElementById('delete-name').textContent = name;
+    document.getElementById('delete-modal').style.display = 'block';
+}
+
+function closeDeleteModal() {
+    document.getElementById('delete-modal').style.display = 'none';
+}
+
+/* ── Image preview ──────────────────────────────────────── */
+function previewImage(input) {
+    const preview = document.getElementById('image-preview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+/* ── Save (create/update) ────────────────────────────────── */
+async function saveSoftware() {
+    const btn   = document.getElementById('save-btn');
+    const errEl = document.getElementById('modal-error');
+    const sucEl = document.getElementById('modal-success');
+    errEl.style.display = 'none';
+    sucEl.style.display = 'none';
+
+    const name     = document.getElementById('sw-name').value.trim();
+    const category = document.getElementById('sw-category').value;
+    if (!name || !category) {
+        errEl.textContent = 'Name and category are required.';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('name',        name);
+    formData.append('category',    category);
+    formData.append('version',     document.getElementById('sw-version').value.trim());
+    formData.append('price',       document.getElementById('sw-price').value || '0');
+    formData.append('description', document.getElementById('sw-description').value.trim());
+
+    const imageFile = document.getElementById('sw-image').files[0];
+    if (imageFile) formData.append('image', imageFile);
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    const endpoint = editingId ? `/software/${editingId}` : '/software';
+    const token = Auth.getToken();
+
+    const resp = await fetch(API_BASE + endpoint, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token },
+        body: formData,
+    });
+    const data = await resp.json();
+
+    btn.disabled = false;
+    btn.innerHTML = 'Save';
+
+    if (resp.ok) {
+        sucEl.textContent = data.message;
+        sucEl.style.display = 'block';
+        showToast(data.message, 'success');
+        setTimeout(() => { closeModal(); loadMySoftware(); }, 900);
+    } else {
+        errEl.textContent = data.error || 'Save failed.';
+        errEl.style.display = 'block';
+    }
+}
+
+/* ── Delete ──────────────────────────────────────────────── */
+async function confirmDelete() {
+    if (!deletingId) return;
+    const res = await api(`/software/${deletingId}`, { method: 'DELETE' });
+    closeDeleteModal();
+    if (res && res.ok) {
+        showToast(res.data.message, 'success');
+        loadMySoftware();
+    } else {
+        showToast(res?.data?.error || 'Delete failed.', 'error');
+    }
+}
+
+/* ── Escape HTML ────────────────────────────────────────── */
+function escHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Browse search debounce ─────────────────────────────── */
+let browseTimeout;
+document.getElementById('browse-search').addEventListener('input', function() {
+    clearTimeout(browseTimeout);
+    browseTimeout = setTimeout(() => loadAllSoftware(this.value.trim()), 400);
+});
+
+/* ── Close modals on overlay click ─────────────────────── */
+document.getElementById('software-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('delete-modal').addEventListener('click',   e => { if (e.target === e.currentTarget) closeDeleteModal(); });
+
+/* ── Init ────────────────────────────────────────────────── */
+loadMySoftware();
+</script>
+</body>
+</html>

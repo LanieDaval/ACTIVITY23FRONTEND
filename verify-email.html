@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Email – Software Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+
+<nav class="navbar">
+  <div class="container">
+    <div class="navbar-brand">
+      <img src="software.png" class="navbar-logo" alt="Logo">
+      <h1>WELCOME TO LHANZ_SOFTWARE SHOP</h1>
+    </div>
+    <div class="navbar-menu">
+      <a href="index.html" class="nav-link">Home</a>
+      <div class="auth-buttons">
+        <a href="login.html" class="btn-login">Login</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<section class="auth-section">
+  <div class="auth-container">
+    <div class="auth-form-wrapper" style="text-align:center">
+    <div id="loading-state">
+      <div style="font-size:3rem;margin-bottom:1rem">⏳</div>
+      <h2 style="color:#8B0000">Verifying your email…</h2>
+      <p style="color:#666;margin-top:0.5rem">Please wait.</p>
+    </div>
+    <div id="success-state" style="display:none">
+      <div style="font-size:3rem;margin-bottom:1rem">✅</div>
+      <h2 style="color:#28a745">Email Verified!</h2>
+      <p class="auth-subtitle" id="success-text"></p>
+      <p style="color:#666;font-size:0.9rem;margin-top:0.5rem">Redirecting to login in 3 seconds…</p>
+      <a id="login-link" href="#" class="btn-primary mt-3" style="display:inline-block;margin-top:1.5rem">Go to Login Now</a>
+    </div>
+    <div id="error-state" style="display:none">
+      <div style="font-size:3rem;margin-bottom:1rem">❌</div>
+      <h2 style="color:#dc3545">Verification Failed</h2>
+      <p class="auth-subtitle" id="error-text"></p>
+      <a href="register.html" class="btn-primary mt-3" style="display:inline-block;margin-top:1.5rem">Register Again</a>
+    </div><!-- /.auth-form-wrapper -->
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p>&copy; 2026 WELCOME TO LHANZ_SOFTWARE SHOP. All rights reserved.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+(async () => {
+    const params = new URLSearchParams(window.location.search);
+    const token  = params.get('token');
+    const userId = params.get('userId');
+
+    if (!token || !userId) {
+        document.getElementById('loading-state').style.display = 'none';
+        document.getElementById('error-state').style.display  = 'block';
+        document.getElementById('error-text').textContent = 'Invalid verification link.';
+        return;
+    }
+
+    const res = await fetch(`${API_BASE}/verify-email?token=${encodeURIComponent(token)}&userId=${encodeURIComponent(userId)}`);
+    const data = await res.json();
+
+    document.getElementById('loading-state').style.display = 'none';
+
+    if (res.ok) {
+        document.getElementById('success-state').style.display = 'block';
+        document.getElementById('success-text').textContent = data.message;
+        // Set the login link to always point to Activity23
+        document.getElementById('login-link').href = APP_URL + '/login.html';
+        // Auto-redirect to Activity23 login after 3 seconds
+        setTimeout(() => {
+            window.location.href = APP_URL + '/login.html';
+        }, 3000);
+    } else {
+        document.getElementById('error-state').style.display = 'block';
+        document.getElementById('error-text').textContent = data.error || 'Verification failed.';
+    }
+})();
+</script>
+</body>
+</html>
